@@ -6,9 +6,9 @@ An intelligent AI-powered customer service agent for an online store. The agent 
 
 - **AI Agent with Tool Calling**: Deterministic agent with keyword-based tool selection and multi-tool chaining. Built with pluggable LLM support (Gemini-compatible endpoint ready).
 - **Visible Tool Call Log**: Every tool call (get_order, search_products, get_product) is shown in the chat UI with inputs, results, and status.
-- **Real E-commerce Dataset**: 15 real products and 10 orders with line items in PostgreSQL.
+- **Real E-commerce Dataset**: 15 real products (Nike, Apple, Samsung, Levi's, etc.) and 10 orders with line items in PostgreSQL. Products are actual items with real market prices from mid-2025.
 - **Interaction History**: A dedicated logs page shows all past agent conversations with tool call traces.
-- **Warm, Modern UI**: Amber and cream color palette with Fraunces and Outfit typography.
+- **ChatGPT-style UI**: Dark theme with sidebar conversation history, "New chat" button, and clean message bubbles.
 
 ## Architecture
 

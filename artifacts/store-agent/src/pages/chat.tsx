@@ -1,12 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useAgentChat } from "@workspace/api-client-react";
-import type { ToolCall } from "@workspace/api-client-react/src/generated/api.schemas";
-import { Send, Sparkles, Box, Search, Receipt, AlertCircle, ChevronRight, Activity } from "lucide-react";
+import type { ToolCall } from "@workspace/api-client-react";
+import { useChatContext } from "@/App";
+import { Send, Sparkles, Box, Search, Receipt, AlertCircle, ChevronDown, ChevronUp, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { ToolPreview } from "@/components/tool-preview";
-import { Badge } from "@/components/ui/badge";
 
 interface Message {
   id: string;
@@ -17,48 +15,67 @@ interface Message {
 
 const SAMPLE_QUESTIONS = [
   "Where is order ORD-1001?",
-  "Search for headphones in stock",
+  "Search for headphones",
   "Get details for product 2",
-  "Find me Adidas shoes cheaper than $150"
+  "Find me Adidas shoes",
 ];
 
 export function ChatPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "welcome",
-      role: "agent",
-      content: "Hello! I'm Lumina, your store assistant. How can I help you today?"
+  const { currentSessionId, createSession, addMessageToSession, sessions } = useChatContext();
+
+  // Initialize first session if none exists
+  useEffect(() => {
+    if (!currentSessionId && sessions.length === 0) {
+      createSession();
     }
-  ]);
+  }, [currentSessionId, sessions.length, createSession]);
+
+  const session = sessions.find((s) => s.id === currentSessionId);
+
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
-  
+
   const chatMutation = useAgentChat();
+
+  // Load messages when switching sessions
+  useEffect(() => {
+    if (session) {
+      const loaded = session.messages.map((m, i) => ({
+        id: `${session.id}-${i}`,
+        role: m.role,
+        content: m.content,
+      }));
+      setMessages(loaded);
+    } else {
+      setMessages([]);
+    }
+  }, [currentSessionId, session?.id]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, chatMutation.isPending]);
 
   const handleSend = (text: string) => {
-    if (!text.trim()) return;
-    
+    if (!text.trim() || !currentSessionId) return;
+
     const userMsg: Message = { id: Date.now().toString(), role: "user", content: text };
-    setMessages(prev => [...prev, userMsg]);
+    setMessages((prev) => [...prev, userMsg]);
+    addMessageToSession(currentSessionId, "user", text);
     setInput("");
 
     chatMutation.mutate(
       { data: { question: text } },
       {
         onSuccess: (res) => {
-          setMessages(prev => [
-            ...prev,
-            {
-              id: Date.now().toString() + "-agent",
-              role: "agent",
-              content: res.answer,
-              toolCalls: res.toolCalls,
-            }
-          ]);
+          const agentMsg: Message = {
+            id: Date.now().toString() + "-agent",
+            role: "agent",
+            content: res.answer,
+            toolCalls: res.toolCalls,
+          };
+          setMessages((prev) => [...prev, agentMsg]);
+          addMessageToSession(currentSessionId, "agent", res.answer);
         },
       }
     );
@@ -71,142 +88,214 @@ export function ChatPage() {
     }
   };
 
+  const hasMessages = messages.length > 0;
+
   return (
-    <div className="flex flex-col h-full bg-background relative overflow-hidden">
-      
-      {/* Background decoration */}
-      <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
-
-      <div className="flex-1 overflow-y-auto p-4 md:p-8">
-        <div className="max-w-4xl mx-auto space-y-8 pb-10">
-          
-          {messages.map((msg) => (
-            <div key={msg.id} className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}>
-              {/* Message Bubble */}
-              <div className={`max-w-[85%] md:max-w-[75%] rounded-2xl px-5 py-4 shadow-sm ${
-                msg.role === "user" 
-                  ? "bg-primary text-primary-foreground rounded-tr-sm" 
-                  : "bg-card border border-border text-card-foreground rounded-tl-sm"
-              }`}>
-                <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none">
-                  {msg.content}
-                </div>
+    <div className="flex flex-col h-full bg-background relative">
+      {/* Messages area */}
+      <div className="flex-1 overflow-y-auto">
+        {!hasMessages ? (
+          /* Empty state - centered welcome */
+          <div className="flex flex-col items-center justify-center h-full px-4">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
+                <Sparkles className="h-5 w-5 text-primary" />
               </div>
-
-              {/* Tool Calls Log Container (Only for Agent) */}
-              {msg.role === "agent" && msg.toolCalls && msg.toolCalls.length > 0 && (
-                <div className="mt-3 w-full max-w-[85%] md:max-w-[75%] space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wider pl-1">
-                    <Activity className="h-3 w-3" />
-                    <span>Agent Operations</span>
-                  </div>
-                  {msg.toolCalls.map((tc, idx) => (
-                    <div key={idx} className="bg-muted/40 border border-border/60 rounded-xl overflow-hidden animate-in fade-in slide-in-from-bottom-2">
-                      {/* Tool Header */}
-                      <div className="flex items-center justify-between bg-muted/60 px-4 py-2 border-b border-border/50">
-                        <div className="flex items-center gap-2">
-                          <ToolIcon name={tc.name} />
-                          <span className="font-mono text-xs font-semibold text-foreground/80">{tc.name}</span>
-                        </div>
-                        {tc.error ? (
-                          <Badge variant="destructive" className="h-5 text-[10px] uppercase">Failed</Badge>
-                        ) : (
-                          <Badge variant="secondary" className="h-5 text-[10px] uppercase bg-green-500/10 text-green-700 dark:text-green-400 hover:bg-green-500/20 border-green-500/20">Success</Badge>
-                        )}
-                      </div>
-                      
-                      {/* Tool Preview & Raw Args */}
-                      <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Inputs</div>
-                          <pre className="text-xs bg-background p-2 rounded-md border border-border/50 overflow-x-auto text-foreground/70 font-mono">
-                            {JSON.stringify(tc.arguments, null, 2)}
-                          </pre>
-                        </div>
-                        
-                        <div className="space-y-2">
-                          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Result Preview</div>
-                          <div className="bg-card rounded-md border border-border/50 h-full min-h-[80px] p-1">
-                            {tc.error ? (
-                              <div className="p-3 text-xs text-destructive flex items-start gap-2">
-                                <AlertCircle className="h-4 w-4 shrink-0" />
-                                <span>{tc.error}</span>
-                              </div>
-                            ) : (
-                              <ToolPreview tool={tc} />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <h1 className="text-2xl font-semibold text-foreground">Lumina</h1>
             </div>
-          ))}
+            <p className="text-muted-foreground text-sm mb-10 max-w-md text-center">
+              Your AI-powered store assistant. Ask about orders, products, or inventory.
+            </p>
 
-          {chatMutation.isPending && (
-            <div className="flex flex-col items-start animate-in fade-in">
-              <div className="max-w-[75%] rounded-2xl bg-card border border-border px-5 py-4 rounded-tl-sm flex items-center gap-3">
-                <Sparkles className="h-4 w-4 text-primary animate-pulse" />
-                <span className="text-sm text-muted-foreground font-medium">Lumina is thinking...</span>
-              </div>
-            </div>
-          )}
-          
-          <div ref={chatEndRef} />
-        </div>
-      </div>
-
-      {/* Input Area */}
-      <div className="shrink-0 bg-background/80 backdrop-blur-xl border-t border-border p-4 md:p-6 z-10">
-        <div className="max-w-4xl mx-auto space-y-4">
-          
-          {messages.length === 1 && (
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_QUESTIONS.map(q => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg w-full">
+              {SAMPLE_QUESTIONS.map((q) => (
                 <button
                   key={q}
                   onClick={() => handleSend(q)}
-                  className="text-xs font-medium bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground px-3 py-1.5 rounded-full transition-colors border border-border/50 flex items-center gap-1.5"
+                  className="flex items-center justify-between gap-2 px-4 py-3 rounded-xl border border-border/60 bg-card hover:bg-muted transition-colors text-sm text-left"
                 >
-                  {q} <ChevronRight className="h-3 w-3 opacity-50" />
+                  <span className="text-foreground/80">{q}</span>
+                  <ChevronDown className="h-3.5 w-3.5 rotate-[-90deg] text-muted-foreground shrink-0" />
                 </button>
               ))}
             </div>
-          )}
+          </div>
+        ) : (
+          /* Chat messages */
+          <div className="max-w-3xl mx-auto w-full">
+            {messages.map((msg) => (
+              <div key={msg.id}>
+                {msg.role === "user" ? (
+                  <div className="px-4 py-6">
+                    <div className="max-w-3xl mx-auto flex gap-4">
+                      <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5 border border-border">
+                        <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 text-foreground leading-relaxed text-[15px]">
+                        {msg.content}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="px-4 py-6 border-b border-border/40">
+                    <div className="max-w-3xl mx-auto flex gap-4">
+                      <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5 border border-primary/20">
+                        <Sparkles className="h-3.5 w-3.5 text-primary" />
+                      </div>
+                      <div className="flex-1 space-y-4">
+                        {/* Agent answer */}
+                        <div className="prose prose-sm max-w-none text-foreground/90 leading-relaxed text-[15px]">
+                          <AnswerContent content={msg.content} />
+                        </div>
 
-          <div className="relative group">
-            <Textarea 
+                        {/* Tool calls */}
+                        {msg.toolCalls && msg.toolCalls.length > 0 && (
+                          <ToolCallLog toolCalls={msg.toolCalls} />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {chatMutation.isPending && (
+              <div className="px-4 py-6 border-b border-border/40">
+                <div className="max-w-3xl mx-auto flex gap-4">
+                  <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
+                    <Sparkles className="h-3.5 w-3.5 text-primary animate-pulse" />
+                  </div>
+                  <div className="flex-1">
+                    <span className="text-sm text-muted-foreground">Thinking...</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div ref={chatEndRef} />
+          </div>
+        )}
+      </div>
+
+      {/* Input area */}
+      <div className="shrink-0 px-4 py-4 bg-gradient-to-t from-background via-background to-transparent">
+        <div className="max-w-3xl mx-auto relative">
+          <div className="relative flex items-end gap-2 rounded-2xl border border-border/60 bg-card shadow-sm px-3 py-2 focus-within:border-primary/40 focus-within:ring-1 focus-within:ring-primary/20 transition-all">
+            <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about products, orders, or inventory..."
-              className="min-h-[60px] max-h-[200px] resize-none pr-14 pb-4 pt-4 rounded-xl border-border focus-visible:ring-primary shadow-sm bg-card text-base transition-all group-hover:border-primary/30"
+              placeholder="Message Lumina..."
+              className="min-h-[24px] max-h-[200px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 p-1 text-[15px] leading-relaxed"
+              rows={1}
             />
-            <Button 
-              size="icon" 
-              className="absolute bottom-3 right-3 h-10 w-10 rounded-lg shadow-sm"
+            <Button
+              size="icon"
+              className="h-8 w-8 rounded-lg shrink-0 mb-0.5"
               disabled={!input.trim() || chatMutation.isPending}
               onClick={() => handleSend(input)}
             >
               <Send className="h-4 w-4" />
             </Button>
           </div>
-          <div className="text-center text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-            AI-powered store intelligence
-          </div>
+          <p className="text-center text-[11px] text-muted-foreground/60 mt-2">
+            Lumina can make mistakes. Verify important information.
+          </p>
         </div>
       </div>
     </div>
   );
 }
 
-function ToolIcon({ name }: { name: string }) {
+/* Parse markdown-style bold text */
+function AnswerContent({ content }: { content: string }) {
+  if (!content) return null;
+  const lines = content.split("\n");
+  return (
+    <div className="space-y-2">
+      {lines.map((line, i) => {
+        if (line.startsWith("  \u2022 ") || line.startsWith("\u2022 ")) {
+          return (
+            <div key={i} className="flex gap-2 text-foreground/80">
+              <span className="text-muted-foreground shrink-0">\u2022</span>
+              <span>{parseBold(line.replace(/^[\s]*\u2022\s*/, ""))}</span>
+            </div>
+          );
+        }
+        if (line.trim() === "") return <div key={i} className="h-1" />;
+        return (
+          <p key={i} className="text-foreground/90">
+            {parseBold(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function parseBold(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function ToolCallLog({ toolCalls }: { toolCalls: ToolCall[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <div className="rounded-lg border border-border/50 bg-muted/30 overflow-hidden">
+      <button
+        onClick={() => setExpanded(!expanded)}
+        className="w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+        <span>{toolCalls.length} tool call{toolCalls.length > 1 ? "s" : ""} executed</span>
+        <span className="ml-auto flex items-center gap-1.5">
+          {toolCalls.map((tc, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <ToolIconSmall name={tc.name} />
+              {tc.error ? (
+                <AlertCircle className="h-3 w-3 text-destructive" />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+              )}
+            </span>
+          ))}
+        </span>
+      </button>
+
+      {expanded && (
+        <div className="px-3 pb-3 space-y-2 border-t border-border/30">
+          {toolCalls.map((tc, i) => (
+            <div key={i} className="pt-2">
+              <div className="flex items-center gap-2 text-[11px] font-mono text-foreground/70">
+                <ToolIconSmall name={tc.name} />
+                <span className="font-semibold">{tc.name}</span>
+                <span className="text-muted-foreground">{JSON.stringify(tc.arguments)}</span>
+                {tc.error ? (
+                  <span className="text-destructive text-[10px]">Failed</span>
+                ) : (
+                  <span className="text-green-600 text-[10px]">Success</span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ToolIconSmall({ name }: { name: string }) {
+  const cls = "h-3 w-3";
   switch (name) {
-    case 'get_order': return <Receipt className="h-3.5 w-3.5 text-blue-500" />;
-    case 'get_product': return <Box className="h-3.5 w-3.5 text-amber-500" />;
-    case 'search_products': return <Search className="h-3.5 w-3.5 text-emerald-500" />;
-    default: return <Activity className="h-3.5 w-3.5 text-muted-foreground" />;
+    case "get_order": return <Receipt className={`${cls} text-blue-500`} />;
+    case "get_product": return <Box className={`${cls} text-amber-500`} />;
+    case "search_products": return <Search className={`${cls} text-emerald-500`} />;
+    default: return <Sparkles className={`${cls} text-muted-foreground`} />;
   }
 }

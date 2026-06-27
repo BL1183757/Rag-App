@@ -3,7 +3,7 @@ import {
   useGetProduct, getGetProductQueryKey, 
   useListProducts, getListProductsQueryKey 
 } from "@workspace/api-client-react";
-import type { ToolCall } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { ToolCall } from "@workspace/api-client-react";
 import { Package, Hash, Tag, Layers, DollarSign } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 

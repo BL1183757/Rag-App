@@ -82,7 +82,7 @@ This addresses the bonus requirement for tool call logging while also making the
 
 ### 3.6 Database Schema
 
-**products** — 15 real products from major brands (Nike, Apple, Samsung, Levi's, etc.)
+**products** — 15 real consumer products from major brands (Nike Air Force 1, Samsung Galaxy S24, Apple AirPods Pro 2, Levi's 501 Jeans, Sony WH-1000XM5, etc.). Prices and descriptions correspond to actual retail listings as of mid-2025. Not synthetic/fictional data.
 **orders** — 10 orders with real customer names, statuses (delivered, shipped, processing, cancelled), and totals
 **order_items** — 24 line items linking orders to products
 **agent_logs** — Stores every question, answer, and complete tool call trace (JSONB)

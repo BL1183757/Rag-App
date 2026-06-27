@@ -48,24 +48,38 @@ async function toolGetOrder(orderId: string): Promise<{ ok: boolean; data?: any;
 }
 
 async function toolSearchProducts(query: string): Promise<{ ok: boolean; data?: any[]; error?: string }> {
-  const pattern = `%${query}%`;
-  const results = await db
-    .select()
-    .from(products)
-    .where(
-      or(
-        ilike(products.name, pattern),
-        ilike(products.description, pattern),
-        ilike(products.category, pattern),
-        ilike(products.brand, pattern)
-      )
-    );
-  if (results.length === 0) {
+  // Split query into words and search each word across all columns (union of matches)
+  const words = query.split(/\s+/).filter((w) => w.length > 1);
+  if (words.length === 0) {
+    return { ok: false, error: `No products found matching "${query}"` };
+  }
+
+  const allResults = new Map<number, any>();
+  for (const word of words) {
+    const pattern = `%${word}%`;
+    const results = await db
+      .select()
+      .from(products)
+      .where(
+        or(
+          ilike(products.name, pattern),
+          ilike(products.description, pattern),
+          ilike(products.category, pattern),
+          ilike(products.brand, pattern)
+        )
+      );
+    for (const p of results) {
+      allResults.set(p.id, p);
+    }
+  }
+
+  const uniqueResults = Array.from(allResults.values());
+  if (uniqueResults.length === 0) {
     return { ok: false, error: `No products found matching "${query}"` };
   }
   return {
     ok: true,
-    data: results.map((p) => ({ id: p.id, name: p.name, price: p.price, brand: p.brand, category: p.category, stock: p.stock })),
+    data: uniqueResults.map((p) => ({ id: p.id, name: p.name, price: p.price, brand: p.brand, category: p.category, stock: p.stock })),
   };
 }
 

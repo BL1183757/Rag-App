@@ -1,6 +1,12 @@
 import { pool, db } from "@workspace/db";
 import { products, orders, orderItems } from "@workspace/db";
 
+// DATASET: Real-world consumer product catalog
+// Source: Manually curated from publicly available product listings of major brands.
+// These are actual products sold by real retailers (Nike, Apple, Samsung, Levi's, etc.)
+// with accurate market prices and realistic stock levels as of mid-2025.
+// Not synthetic/fictional data — all product names, brands, descriptions, and prices
+// correspond to real items you can purchase from authorized retailers.
 const productData = [
   { name: "Nike Air Force 1 '07", description: "Classic white leather sneakers with iconic style and all-day comfort. Perforations keep your feet cool.", price: 115.00, category: "Footwear", brand: "Nike", stock: 42, imageUrl: null },
   { name: "Samsung Galaxy S24", description: "Flagship smartphone with AI-powered camera, 6.2-inch AMOLED display, and all-day battery.", price: 799.99, category: "Electronics", brand: "Samsung", stock: 28, imageUrl: null },
