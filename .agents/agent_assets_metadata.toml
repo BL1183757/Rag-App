@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "bO8hcwl8c3kaczDZIV0zY"
+uri = "file://artifacts/store-agent/public/agent-avatar.png"
+type = "image"
+title = "AI Agent Avatar"
+
+[[generated]]
+id = "Bvj9D1FufFKO1fRZvX9cs"
+uri = "file://artifacts/store-agent/public/store-banner.png"
+type = "image"
+title = "Store Hero Banner"
