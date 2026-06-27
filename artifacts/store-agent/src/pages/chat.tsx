@@ -213,7 +213,7 @@ function AnswerContent({ content }: { content: string }) {
         if (line.startsWith("  \u2022 ") || line.startsWith("\u2022 ")) {
           return (
             <div key={i} className="flex gap-2 text-foreground/80">
-              <span className="text-muted-foreground shrink-0">\u2022</span>
+              <span className="text-muted-foreground shrink-0">{"\u2022"}</span>
               <span>{parseBold(line.replace(/^[\s]*\u2022\s*/, ""))}</span>
             </div>
           );
