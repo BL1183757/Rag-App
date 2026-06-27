@@ -1,12 +1,17 @@
 import { useLocation } from "wouter";
 import type { ReactNode } from "react";
-import { useChatContext } from "@/App";
+import { useChatContext, useTheme, type Theme } from "@/App";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -16,13 +21,16 @@ import {
   Clock,
   Settings,
   User,
-  ChevronRight,
   Sparkles,
   Palette,
   HelpCircle,
   LogOut,
-  Pencil,
+  Sun,
+  Moon,
+  Monitor,
+  Check,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
@@ -30,7 +38,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-[100dvh] w-full flex bg-background text-foreground">
-      {/* Sidebar */}
+      {/* Sidebar — always dark */}
       <aside className="w-[260px] shrink-0 bg-[hsl(210,11%,11%)] flex flex-col text-[hsl(210,9%,71%)]">
         <div className="p-3">
           <NewChatButton />
@@ -82,7 +90,7 @@ function NewChatButton() {
   return (
     <button
       onClick={createSession}
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-white/20 text-sm font-medium text-white/90 hover:bg-white/5 transition-colors"
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-white/20 text-sm font-medium text-white/90 hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer"
     >
       <Plus className="h-4 w-4" />
       <span>New chat</span>
@@ -127,7 +135,7 @@ function ChatHistoryList() {
                 e.stopPropagation();
                 deleteSession(session.id);
               }}
-              className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10 transition-all"
+              className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-white/10 transition-all cursor-pointer"
             >
               <Trash2 className="h-3 w-3" />
             </button>
@@ -138,18 +146,28 @@ function ChatHistoryList() {
   );
 }
 
+const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System default", icon: Monitor },
+];
+
 function UserProfile() {
+  const { theme, setTheme } = useTheme();
+  const { toast } = useToast();
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors text-left">
-          <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
+        <button className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer">
+          <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
             <User className="h-3.5 w-3.5 text-primary" />
           </div>
-          <span className="text-sm text-white/80">Guest User</span>
-          <Settings className="h-3.5 w-3.5 ml-auto text-white/40" />
+          <span className="text-sm text-white/80 flex-1 truncate">Guest User</span>
+          <Settings className="h-3.5 w-3.5 shrink-0 text-white/40" />
         </button>
       </DropdownMenuTrigger>
+
       <DropdownMenuContent
         side="top"
         align="start"
@@ -160,24 +178,64 @@ function UserProfile() {
           Guest User
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-white/10" />
-        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
-          <Pencil className="h-3.5 w-3.5 text-white/50" />
-          Rename user
-        </DropdownMenuItem>
-        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
-          <Palette className="h-3.5 w-3.5 text-white/50" />
-          Appearance
-        </DropdownMenuItem>
-        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+
+        {/* Theme submenu */}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2 data-[state=open]:bg-white/10">
+            <Palette className="h-3.5 w-3.5 text-white/50" />
+            Appearance
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="bg-[hsl(210,11%,13%)] border-white/10 text-white/80 min-w-[160px]">
+            <DropdownMenuLabel className="text-white/40 text-[10px] font-normal uppercase tracking-wider px-2 py-1.5">
+              Theme
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={theme}
+              onValueChange={(v) => setTheme(v as Theme)}
+            >
+              {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+                <DropdownMenuRadioItem
+                  key={value}
+                  value={value}
+                  className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2 pl-2"
+                >
+                  <Icon className="h-3.5 w-3.5 text-white/50" />
+                  {label}
+                  {theme === value && <Check className="h-3 w-3 ml-auto text-primary" />}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+
+        <DropdownMenuItem
+          className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2"
+          onSelect={() =>
+            toast({ title: "Settings", description: "Settings panel coming soon." })
+          }
+        >
           <Settings className="h-3.5 w-3.5 text-white/50" />
           Settings
         </DropdownMenuItem>
+
         <DropdownMenuSeparator className="bg-white/10" />
-        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+
+        <DropdownMenuItem
+          className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2"
+          onSelect={() =>
+            toast({ title: "Help & FAQ", description: "Visit our documentation for help." })
+          }
+        >
           <HelpCircle className="h-3.5 w-3.5 text-white/50" />
           Help & FAQ
         </DropdownMenuItem>
-        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-destructive gap-2 text-white/60">
+
+        <DropdownMenuItem
+          className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2 text-white/60"
+          onSelect={() =>
+            toast({ title: "Logged out", description: "You have been signed out." })
+          }
+        >
           <LogOut className="h-3.5 w-3.5 text-white/50" />
           Log out
         </DropdownMenuItem>

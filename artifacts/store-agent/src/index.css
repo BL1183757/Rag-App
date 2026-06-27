@@ -52,15 +52,15 @@
 }
 
 :root {
-  --background: 210 11% 6%;
-  --foreground: 0 0% 95%;
-  --border: 210 10% 18%;
-  --input: 210 10% 18%;
+  --background: 40 35% 97%;
+  --foreground: 210 20% 12%;
+  --border: 40 20% 84%;
+  --input: 40 20% 84%;
   --ring: 30 90% 45%;
 
-  --card: 210 11% 9%;
-  --card-foreground: 0 0% 95%;
-  --card-border: 210 10% 18%;
+  --card: 40 30% 93%;
+  --card-foreground: 210 20% 12%;
+  --card-border: 40 20% 84%;
 
   --sidebar: 210 11% 11%;
   --sidebar-foreground: 210 9% 71%;
@@ -71,21 +71,21 @@
   --sidebar-accent-foreground: 0 0% 95%;
   --sidebar-ring: 30 90% 45%;
 
-  --popover: 210 11% 9%;
-  --popover-foreground: 0 0% 95%;
-  --popover-border: 210 10% 18%;
+  --popover: 40 30% 95%;
+  --popover-foreground: 210 20% 12%;
+  --popover-border: 40 20% 84%;
 
   --primary: 30 90% 45%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 10% 16%;
-  --secondary-foreground: 0 0% 90%;
+  --secondary: 40 20% 88%;
+  --secondary-foreground: 210 20% 20%;
 
-  --muted: 210 10% 16%;
-  --muted-foreground: 210 9% 55%;
+  --muted: 40 20% 90%;
+  --muted-foreground: 40 10% 45%;
 
-  --accent: 210 10% 16%;
-  --accent-foreground: 0 0% 95%;
+  --accent: 40 20% 88%;
+  --accent-foreground: 210 20% 15%;
 
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
