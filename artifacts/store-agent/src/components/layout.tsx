@@ -150,15 +150,28 @@ function ThemeToggle() {
 // ── New Chat button ───────────────────────────────────────────────────────────
 
 function NewChatButton() {
-  const { createSession } = useChatContext();
+  const { sessions, currentSessionId, createSession } = useChatContext();
   const [, navigate] = useLocation();
+
+  const handleClick = () => {
+    // Reuse existing empty session instead of stacking duplicates
+    const currentSession = sessions.find((s) => s.id === currentSessionId);
+    const hasMessages = currentSession && currentSession.messages.length > 0;
+
+    if (!hasMessages) {
+      // Already on a blank session (or no session at all) — just go home
+      navigate("/");
+    } else {
+      // Current session has content — create a fresh one
+      createSession();
+      navigate("/");
+    }
+  };
 
   return (
     <button
-      onClick={() => {
-        createSession();
-        navigate("/");
-      }}
+      type="button"
+      onClick={handleClick}
       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-white/20 text-sm font-medium text-white/90 hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer"
     >
       <Plus className="h-4 w-4" />

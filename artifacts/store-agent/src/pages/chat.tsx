@@ -23,13 +23,6 @@ const SAMPLE_QUESTIONS = [
 export function ChatPage() {
   const { currentSessionId, createSession, addMessageToSession, sessions } = useChatContext();
 
-  // Initialize first session if none exists
-  useEffect(() => {
-    if (!currentSessionId && sessions.length === 0) {
-      createSession();
-    }
-  }, [currentSessionId, sessions.length, createSession]);
-
   const session = sessions.find((s) => s.id === currentSessionId);
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -38,7 +31,7 @@ export function ChatPage() {
 
   const chatMutation = useAgentChat();
 
-  // Load messages when switching sessions
+  // Reload messages whenever the active session changes
   useEffect(() => {
     if (session) {
       const loaded = session.messages.map((m, i) => ({
@@ -50,18 +43,21 @@ export function ChatPage() {
     } else {
       setMessages([]);
     }
-  }, [currentSessionId, session?.id]);
+  }, [currentSessionId]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, chatMutation.isPending]);
 
   const handleSend = (text: string) => {
-    if (!text.trim() || !currentSessionId) return;
+    if (!text.trim()) return;
+
+    // Lazily create a session on the very first message
+    const sessionId = currentSessionId ?? createSession();
 
     const userMsg: Message = { id: Date.now().toString(), role: "user", content: text };
     setMessages((prev) => [...prev, userMsg]);
-    addMessageToSession(currentSessionId, "user", text);
+    addMessageToSession(sessionId, "user", text);
     setInput("");
 
     chatMutation.mutate(
@@ -75,7 +71,7 @@ export function ChatPage() {
             toolCalls: res.toolCalls,
           };
           setMessages((prev) => [...prev, agentMsg]);
-          addMessageToSession(currentSessionId, "agent", res.answer);
+          addMessageToSession(sessionId, "agent", res.answer);
         },
       }
     );
