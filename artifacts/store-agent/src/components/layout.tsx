@@ -2,6 +2,14 @@ import { useLocation } from "wouter";
 import type { ReactNode } from "react";
 import { useChatContext } from "@/App";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Plus,
   MessageSquare,
   Trash2,
@@ -10,6 +18,10 @@ import {
   User,
   ChevronRight,
   Sparkles,
+  Palette,
+  HelpCircle,
+  LogOut,
+  Pencil,
 } from "lucide-react";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -128,12 +140,48 @@ function ChatHistoryList() {
 
 function UserProfile() {
   return (
-    <button className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors">
-      <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
-        <User className="h-3.5 w-3.5 text-primary" />
-      </div>
-      <span className="text-sm text-white/80">Guest User</span>
-      <Settings className="h-3.5 w-3.5 ml-auto text-white/40" />
-    </button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors text-left">
+          <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
+            <User className="h-3.5 w-3.5 text-primary" />
+          </div>
+          <span className="text-sm text-white/80">Guest User</span>
+          <Settings className="h-3.5 w-3.5 ml-auto text-white/40" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        className="w-[220px] bg-[hsl(210,11%,13%)] border-white/10 text-white/80"
+      >
+        <DropdownMenuLabel className="text-white/50 text-xs font-normal">
+          Guest User
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator className="bg-white/10" />
+        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+          <Pencil className="h-3.5 w-3.5 text-white/50" />
+          Rename user
+        </DropdownMenuItem>
+        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+          <Palette className="h-3.5 w-3.5 text-white/50" />
+          Appearance
+        </DropdownMenuItem>
+        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+          <Settings className="h-3.5 w-3.5 text-white/50" />
+          Settings
+        </DropdownMenuItem>
+        <DropdownMenuSeparator className="bg-white/10" />
+        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white gap-2">
+          <HelpCircle className="h-3.5 w-3.5 text-white/50" />
+          Help & FAQ
+        </DropdownMenuItem>
+        <DropdownMenuItem className="text-sm cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-destructive gap-2 text-white/60">
+          <LogOut className="h-3.5 w-3.5 text-white/50" />
+          Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
