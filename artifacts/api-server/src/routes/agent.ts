@@ -270,7 +270,7 @@ async function runAgent(question: string): Promise<{ answer: string; toolCalls: 
       name: "get_order",
       arguments: { order_id: orderId },
       result: res.ok ? { order: res.data } : {},
-      error: res.ok ? null : res.error,
+      error: res.ok ? null : (res.error ?? null),
     });
 
     if (!res.ok) {
@@ -301,7 +301,7 @@ async function runAgent(question: string): Promise<{ answer: string; toolCalls: 
       name: "get_product",
       arguments: { product_id: productId },
       result: res.ok ? { product: res.data } : {},
-      error: res.ok ? null : res.error,
+      error: res.ok ? null : (res.error ?? null),
     });
 
     if (!res.ok) {
@@ -322,7 +322,7 @@ async function runAgent(question: string): Promise<{ answer: string; toolCalls: 
       name: "search_products",
       arguments: { query: searchQuery },
       result: res.ok ? { products: res.data } : {},
-      error: res.ok ? null : res.error,
+      error: res.ok ? null : (res.error ?? null),
     });
 
     if (!res.ok) {

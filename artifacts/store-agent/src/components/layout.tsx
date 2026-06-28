@@ -1,5 +1,6 @@
 import { useLocation } from "wouter";
 import { useState, useEffect, type ReactNode } from "react";
+import { useUser, useClerk } from "@clerk/react";
 import { useChatContext, useTheme, useSidebar, type Theme } from "@/App";
 import {
   DropdownMenu,
@@ -25,7 +26,6 @@ import {
   PanelLeft,
   Check,
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -244,9 +244,14 @@ function ChatHistoryList() {
 // ── User profile dropdown ─────────────────────────────────────────────────────
 
 function UserProfile() {
-  const { toast } = useToast();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"settings" | "help">("settings");
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+  const displayName = isLoaded && user ? user.firstName || user.username || user.emailAddresses[0]?.emailAddress || "User" : "User";
+  const avatarUrl = user?.imageUrl;
 
   return (
     <>
@@ -256,10 +261,18 @@ function UserProfile() {
             type="button"
             className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer"
           >
-            <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
-              <User className="h-3.5 w-3.5 text-primary" />
-            </div>
-            <span className="text-sm text-white/80 flex-1 truncate">Guest User</span>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt=""
+                className="h-7 w-7 rounded-full shrink-0 object-cover"
+              />
+            ) : (
+              <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                <User className="h-3.5 w-3.5 text-primary" />
+              </div>
+            )}
+            <span className="text-sm text-white/80 flex-1 truncate">{displayName}</span>
             <Settings className="h-3.5 w-3.5 shrink-0 text-white/40" />
           </button>
         </DropdownMenuTrigger>
@@ -271,7 +284,7 @@ function UserProfile() {
           className="w-[200px] bg-[hsl(210,11%,14%)] border-white/10 text-white/80"
         >
           <DropdownMenuLabel className="text-white/40 text-xs font-normal">
-            Signed in as Guest
+            Signed in as {displayName}
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="bg-white/10" />
 
@@ -296,16 +309,7 @@ function UserProfile() {
           <DropdownMenuItem
             className="cursor-pointer gap-2 text-sm text-white/60 hover:bg-white/10 focus:bg-white/10 focus:text-white"
             onSelect={() => {
-              toast({ title: "Logged out", description: "Your session has been cleared." });
-              setTimeout(() => {
-                try {
-                  localStorage.removeItem("lumina-sessions");
-                  localStorage.removeItem("lumina-current-session");
-                  localStorage.removeItem("lumina-theme");
-                  localStorage.removeItem("lumina-sidebar");
-                } catch {}
-                window.location.reload();
-              }, 800);
+              signOut({ redirectUrl: basePath || "/" });
             }}
           >
             <LogOut className="h-3.5 w-3.5 text-white/50" />
