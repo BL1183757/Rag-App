@@ -24,8 +24,8 @@ import {
   Monitor,
   PanelLeft,
   Check,
-  X,
 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -244,6 +244,7 @@ function ChatHistoryList() {
 // ── User profile dropdown ─────────────────────────────────────────────────────
 
 function UserProfile() {
+  const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"settings" | "help">("settings");
 
@@ -295,13 +296,16 @@ function UserProfile() {
           <DropdownMenuItem
             className="cursor-pointer gap-2 text-sm text-white/60 hover:bg-white/10 focus:bg-white/10 focus:text-white"
             onSelect={() => {
-              try {
-                localStorage.removeItem("lumina-sessions");
-                localStorage.removeItem("lumina-current-session");
-                localStorage.removeItem("lumina-theme");
-                localStorage.removeItem("lumina-sidebar");
-              } catch {}
-              window.location.reload();
+              toast({ title: "Logged out", description: "Your session has been cleared." });
+              setTimeout(() => {
+                try {
+                  localStorage.removeItem("lumina-sessions");
+                  localStorage.removeItem("lumina-current-session");
+                  localStorage.removeItem("lumina-theme");
+                  localStorage.removeItem("lumina-sidebar");
+                } catch {}
+                window.location.reload();
+              }, 800);
             }}
           >
             <LogOut className="h-3.5 w-3.5 text-white/50" />
