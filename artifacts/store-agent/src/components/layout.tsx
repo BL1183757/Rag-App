@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import type { ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useChatContext, useTheme, useSidebar, type Theme } from "@/App";
 import {
   DropdownMenu,
@@ -24,8 +24,14 @@ import {
   Monitor,
   PanelLeft,
   Check,
+  X,
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 // ── Layout ────────────────────────────────────────────────────────────────────
 
@@ -238,66 +244,176 @@ function ChatHistoryList() {
 // ── User profile dropdown ─────────────────────────────────────────────────────
 
 function UserProfile() {
-  const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"settings" | "help">("settings");
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer"
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 active:bg-white/10 transition-colors text-left cursor-pointer"
+          >
+            <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+              <User className="h-3.5 w-3.5 text-primary" />
+            </div>
+            <span className="text-sm text-white/80 flex-1 truncate">Guest User</span>
+            <Settings className="h-3.5 w-3.5 shrink-0 text-white/40" />
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          className="w-[200px] bg-[hsl(210,11%,14%)] border-white/10 text-white/80"
         >
-          <div className="h-7 w-7 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
-            <User className="h-3.5 w-3.5 text-primary" />
-          </div>
-          <span className="text-sm text-white/80 flex-1 truncate">Guest User</span>
-          <Settings className="h-3.5 w-3.5 shrink-0 text-white/40" />
-        </button>
-      </DropdownMenuTrigger>
+          <DropdownMenuLabel className="text-white/40 text-xs font-normal">
+            Signed in as Guest
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator className="bg-white/10" />
 
-      <DropdownMenuContent
-        side="top"
-        align="start"
-        sideOffset={8}
-        className="w-[200px] bg-[hsl(210,11%,14%)] border-white/10 text-white/80"
-      >
-        <DropdownMenuLabel className="text-white/40 text-xs font-normal">
-          Signed in as Guest
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator className="bg-white/10" />
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-sm hover:bg-white/10 focus:bg-white/10 focus:text-white"
+            onSelect={() => { setActiveTab("settings"); setDialogOpen(true); }}
+          >
+            <Settings className="h-3.5 w-3.5 text-white/50" />
+            Settings
+          </DropdownMenuItem>
 
-        <DropdownMenuItem
-          className="cursor-pointer gap-2 text-sm hover:bg-white/10 focus:bg-white/10 focus:text-white"
-          onSelect={() =>
-            toast({ title: "Settings", description: "Settings panel coming soon." })
-          }
-        >
-          <Settings className="h-3.5 w-3.5 text-white/50" />
-          Settings
-        </DropdownMenuItem>
+          <DropdownMenuSeparator className="bg-white/10" />
 
-        <DropdownMenuSeparator className="bg-white/10" />
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-sm hover:bg-white/10 focus:bg-white/10 focus:text-white"
+            onSelect={() => { setActiveTab("help"); setDialogOpen(true); }}
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-white/50" />
+            Help & FAQ
+          </DropdownMenuItem>
 
-        <DropdownMenuItem
-          className="cursor-pointer gap-2 text-sm hover:bg-white/10 focus:bg-white/10 focus:text-white"
-          onSelect={() =>
-            toast({ title: "Help & FAQ", description: "Visit our docs for help." })
-          }
-        >
-          <HelpCircle className="h-3.5 w-3.5 text-white/50" />
-          Help & FAQ
-        </DropdownMenuItem>
+          <DropdownMenuItem
+            className="cursor-pointer gap-2 text-sm text-white/60 hover:bg-white/10 focus:bg-white/10 focus:text-white"
+            onSelect={() => setDialogOpen(false)}
+          >
+            <LogOut className="h-3.5 w-3.5 text-white/50" />
+            Log out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-        <DropdownMenuItem
-          className="cursor-pointer gap-2 text-sm text-white/60 hover:bg-white/10 focus:bg-white/10 focus:text-white"
-          onSelect={() =>
-            toast({ title: "Logged out", description: "You have been signed out." })
-          }
-        >
-          <LogOut className="h-3.5 w-3.5 text-white/50" />
-          Log out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      <SettingsDialog open={dialogOpen} onClose={() => setDialogOpen(false)} activeTab={activeTab} />
+    </>
+  );
+}
+
+function SettingsDialog({
+  open,
+  onClose,
+  activeTab,
+}: {
+  open: boolean;
+  onClose: () => void;
+  activeTab: "settings" | "help";
+}) {
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [tab, setTab] = useState(activeTab);
+
+  useEffect(() => {
+    setTab(activeTab);
+  }, [activeTab]);
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-[420px] p-0 overflow-hidden border-border bg-card">
+        <DialogHeader className="sr-only">
+          <DialogTitle>{tab === "settings" ? "Settings" : "Help & FAQ"}</DialogTitle>
+        </DialogHeader>
+
+        {/* Tabs */}
+        <div className="flex border-b border-border/50">
+          <button
+            type="button"
+            onClick={() => setTab("settings")}
+            className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
+              tab === "settings"
+                ? "text-foreground border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Settings
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("help")}
+            className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
+              tab === "help"
+                ? "text-foreground border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Help & FAQ
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5 max-h-[60vh] overflow-y-auto">
+          {tab === "settings" ? (
+            <>
+              {/* Theme */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Appearance</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {THEME_OPTIONS.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setTheme(value)}
+                      className={`flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+                        theme === value
+                          ? "border-primary bg-primary/10 text-primary"
+                          : "border-border/60 bg-background/50 text-muted-foreground hover:border-border hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="h-px bg-border/50" />
+
+              {/* Profile */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Profile</label>
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                    <User className="h-4 w-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-foreground font-medium">Guest User</p>
+                    <p className="text-xs text-muted-foreground">Signed in as guest</p>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-4 text-sm text-foreground/80">
+              <p className="text-foreground font-medium">What can Lumina do?</p>
+              <ul className="space-y-2 list-disc pl-4">
+                <li>Look up orders by ID (e.g., "Where is ORD-1001?")</li>
+                <li>Search products by name, brand, or category</li>
+                <li>Get detailed info on specific products</li>
+                <li>Check stock availability</li>
+                <li>Help with general questions about our store</li>
+              </ul>
+              <p className="text-muted-foreground text-xs pt-2">
+                Tip: Click any of the sample question buttons below the welcome screen to get started quickly.
+              </p>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
