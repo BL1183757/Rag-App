@@ -323,6 +323,8 @@ function UserProfile() {
   );
 }
 
+type SettingsSection = "general" | "account" | "help";
+
 function SettingsDialog({
   open,
   onClose,
@@ -332,102 +334,176 @@ function SettingsDialog({
   onClose: () => void;
   activeTab: "settings" | "help";
 }) {
-  const { theme, setTheme, resolvedTheme } = useTheme();
-  const [tab, setTab] = useState(activeTab);
+  const { theme, setTheme } = useTheme();
+  const { user, isLoaded } = useUser();
+  const { signOut } = useClerk();
+  const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+  const [section, setSection] = useState<SettingsSection>(
+    activeTab === "help" ? "help" : "general"
+  );
 
   useEffect(() => {
-    setTab(activeTab);
+    setSection(activeTab === "help" ? "help" : "general");
   }, [activeTab]);
+
+  const displayName =
+    isLoaded && user
+      ? user.firstName && user.lastName
+        ? `${user.firstName} ${user.lastName}`
+        : user.firstName || user.username || user.emailAddresses[0]?.emailAddress || "User"
+      : "User";
+  const email = user?.emailAddresses[0]?.emailAddress ?? "";
+  const avatarUrl = user?.imageUrl;
+
+  const NAV: { id: SettingsSection; label: string; Icon: typeof Settings }[] = [
+    { id: "general", label: "General", Icon: Settings },
+    { id: "account", label: "Account", Icon: User },
+    { id: "help",    label: "Help & FAQ", Icon: HelpCircle },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-[420px] p-0 overflow-hidden border-border bg-card">
+      <DialogContent className="max-w-[680px] p-0 overflow-hidden border-border bg-[hsl(210,11%,11%)] gap-0">
         <DialogHeader className="sr-only">
-          <DialogTitle>{tab === "settings" ? "Settings" : "Help & FAQ"}</DialogTitle>
+          <DialogTitle>Settings</DialogTitle>
         </DialogHeader>
 
-        {/* Tabs */}
-        <div className="flex border-b border-border/50">
-          <button
-            type="button"
-            onClick={() => setTab("settings")}
-            className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
-              tab === "settings"
-                ? "text-foreground border-b-2 border-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Settings
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("help")}
-            className={`flex-1 px-4 py-2.5 text-sm font-medium transition-colors ${
-              tab === "help"
-                ? "text-foreground border-b-2 border-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Help & FAQ
-          </button>
-        </div>
+        <div className="flex h-[480px]">
+          {/* Left sidebar */}
+          <nav className="w-[200px] shrink-0 border-r border-white/10 p-3 flex flex-col gap-0.5">
+            <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-white/30">
+              Settings
+            </p>
+            {NAV.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSection(id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer text-left ${
+                  section === id
+                    ? "bg-white/10 text-white"
+                    : "text-white/60 hover:bg-white/5 hover:text-white/90"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </button>
+            ))}
+          </nav>
 
-        <div className="p-5 space-y-5 max-h-[60vh] overflow-y-auto">
-          {tab === "settings" ? (
-            <>
-              {/* Theme */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Appearance</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {THEME_OPTIONS.map(({ value, label, Icon }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setTheme(value)}
-                      className={`flex flex-col items-center gap-1.5 px-2 py-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${
-                        theme === value
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border/60 bg-background/50 text-muted-foreground hover:border-border hover:text-foreground"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{label}</span>
-                    </button>
+          {/* Right content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            {section === "general" && (
+              <div className="space-y-6">
+                <h2 className="text-base font-semibold text-white">General</h2>
+
+                {/* Theme */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90">Theme</p>
+                    <p className="text-xs text-white/40 mt-0.5">Choose your interface color scheme</p>
+                  </div>
+                  <div className="flex rounded-lg border border-white/10 overflow-hidden">
+                    {THEME_OPTIONS.map(({ value, label, Icon }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setTheme(value)}
+                        title={label}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                          theme === value
+                            ? "bg-white/15 text-white"
+                            : "text-white/40 hover:text-white/70 hover:bg-white/5"
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-px bg-white/10" />
+
+                {/* Language (display-only, like ChatGPT) */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90">Language</p>
+                    <p className="text-xs text-white/40 mt-0.5">Language used in the interface</p>
+                  </div>
+                  <span className="text-sm text-white/50">Auto-detect</span>
+                </div>
+              </div>
+            )}
+
+            {section === "account" && (
+              <div className="space-y-6">
+                <h2 className="text-base font-semibold text-white">Account</h2>
+
+                {/* Profile card */}
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-white/5 border border-white/10">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      className="h-14 w-14 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <div className="h-14 w-14 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                      <User className="h-6 w-6 text-primary" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{displayName}</p>
+                    {email && (
+                      <p className="text-xs text-white/50 mt-0.5 truncate">{email}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="h-px bg-white/10" />
+
+                {/* Log out */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/90">Log out</p>
+                    <p className="text-xs text-white/40 mt-0.5">Sign out of your account</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => signOut({ redirectUrl: basePath || "/" })}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 text-xs text-white/60 hover:bg-white/5 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Log out
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {section === "help" && (
+              <div className="space-y-5">
+                <h2 className="text-base font-semibold text-white">Help & FAQ</h2>
+                <div className="space-y-3">
+                  {[
+                    { q: "Look up an order", a: 'Ask "Where is ORD-1001?" or "Status of my order"' },
+                    { q: "Search products", a: "Try searching by name, brand, or category" },
+                    { q: "Check stock", a: 'Ask "Is the Sony headphone in stock?"' },
+                    { q: "Get product details", a: "Ask for specs, price, or availability of any item" },
+                  ].map(({ q, a }) => (
+                    <div key={q} className="p-3 rounded-lg bg-white/5 border border-white/10">
+                      <p className="text-sm font-medium text-white/90">{q}</p>
+                      <p className="text-xs text-white/50 mt-1">{a}</p>
+                    </div>
                   ))}
                 </div>
+                <p className="text-xs text-white/30 pt-1">
+                  Tip: Use the sample questions at the bottom of the chat screen to get started quickly.
+                </p>
               </div>
-
-              <div className="h-px bg-border/50" />
-
-              {/* Profile */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Profile</label>
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
-                    <User className="h-4 w-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-foreground font-medium">Guest User</p>
-                    <p className="text-xs text-muted-foreground">Signed in as guest</p>
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="space-y-4 text-sm text-foreground/80">
-              <p className="text-foreground font-medium">What can Lumina do?</p>
-              <ul className="space-y-2 list-disc pl-4">
-                <li>Look up orders by ID (e.g., "Where is ORD-1001?")</li>
-                <li>Search products by name, brand, or category</li>
-                <li>Get detailed info on specific products</li>
-                <li>Check stock availability</li>
-                <li>Help with general questions about our store</li>
-              </ul>
-              <p className="text-muted-foreground text-xs pt-2">
-                Tip: Click any of the sample question buttons below the welcome screen to get started quickly.
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
