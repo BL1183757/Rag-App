@@ -294,7 +294,15 @@ function UserProfile() {
 
           <DropdownMenuItem
             className="cursor-pointer gap-2 text-sm text-white/60 hover:bg-white/10 focus:bg-white/10 focus:text-white"
-            onSelect={() => setDialogOpen(false)}
+            onSelect={() => {
+              try {
+                localStorage.removeItem("lumina-sessions");
+                localStorage.removeItem("lumina-current-session");
+                localStorage.removeItem("lumina-theme");
+                localStorage.removeItem("lumina-sidebar");
+              } catch {}
+              window.location.reload();
+            }}
           >
             <LogOut className="h-3.5 w-3.5 text-white/50" />
             Log out
