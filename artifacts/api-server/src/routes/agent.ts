@@ -195,9 +195,72 @@ function detectSearchQuery(text: string): string | null {
   return null;
 }
 
+function detectGreeting(text: string): string | null {
+  const lower = text.toLowerCase().trim();
+
+  // Greetings (English + Spanish + other common ones)
+  const greetWords = /\b(hi+|hello+|hey+|hola+|bonjour+|ciao+|namaste+|salutations|greetings|howdy|yo)\b/;
+  const howAreYou = /\bhow\s+(are|r)\s+(you|ya|u)\b|how\s+is\s+it\s+going|how\s+do\s+you\s+do|what('s|s)\s+up|wassup/;
+  const intro = /\bmy\s+name\s+is\b|\bi\s+am\s+\w+\b|\bme\s+[il]+amo\b|\bsoy\s+\w+\b|\bcall\s+me\s+\w+\b/;
+  const whoAreYou = /\bwho\s+are\s+you\b|\bwhat\s+are\s+you\b|\bwhat\s+is\s+your\s+name\b|\bcu\u00e1l\s+es\s+tu\s+nombre\b|\bquien\s+eres\b/;
+  const thanks = /\b(thanks|thank\s+you|gracias|merci|danke|arigato|shukran)\b/;
+  const goodbye = /\b(bye+|goodbye|see\s+ya|adios|au\s+revoir|cya|later|farewell)\b/;
+  const help = /\bhelp\s+me\b|\bi\s+need\s+help\b|\bwhat\s+can\s+you\s+do\b|\bwhat\s+do\s+you\s+do\b/;
+
+  // Pure greeting (no other meaningful content)
+  const stripped = lower
+    .replace(/[?!.,;]+$/, "")
+    .replace(/\s+/g, " ");
+  const wordCount = stripped.split(/\s+/).filter((w) => w.length > 1).length;
+
+  if (intro.test(lower)) {
+    const nameMatch = lower.match(/(?:my name is|i am|me [il]+amo|soy|call me)\s+(\w+)/i);
+    const name = nameMatch ? nameMatch[1] : "";
+    return name
+      ? `Nice to meet you, ${name.charAt(0).toUpperCase() + name.slice(1)}! I'm Lumina, your AI store assistant. How can I help you today?`
+      : "Nice to meet you! I'm Lumina, your AI store assistant. How can I help you today?";
+  }
+
+  if (greetWords.test(lower) && wordCount <= 6) {
+    if (howAreYou.test(lower)) {
+      return "Hey there! I'm doing great, thanks for asking. I'm Lumina, your AI store assistant. How can I help you today?";
+    }
+    const names = [
+      "Hey there! I'm Lumina, your AI store assistant. How can I help you today?",
+      "Hello! Welcome to the store. I'm Lumina — here to help with orders, products, and inventory. What can I do for you?",
+      "Hi! Great to meet you. I'm Lumina, your personal store assistant. Ask me anything about orders, products, or stock!",
+    ];
+    return names[Math.floor(Math.random() * names.length)];
+  }
+
+  if (whoAreYou.test(lower)) {
+    return "I'm Lumina, an AI-powered store assistant. I can help you find orders, search products, check inventory, and answer questions about our catalog. What would you like to know?";
+  }
+
+  if (thanks.test(lower)) {
+    return "You're very welcome! Happy to help. Let me know if you need anything else.";
+  }
+
+  if (goodbye.test(lower)) {
+    return "Goodbye! Have a wonderful day. Feel free to come back anytime you need help with orders or products.";
+  }
+
+  if (help.test(lower)) {
+    return "I'm Lumina, your AI store assistant. Here's what I can do for you:\n\n  • Look up orders by ID (e.g., \"Where is ORD-1001?\")\n  • Search products by name, brand, or category\n  • Get detailed info on specific products\n  • Check stock availability\n\nWhat would you like help with?";
+  }
+
+  return null;
+}
+
 async function runAgent(question: string): Promise<{ answer: string; toolCalls: ToolCallLog[] }> {
   const toolCalls: ToolCallLog[] = [];
   const parts: string[] = [];
+
+  // Step 0: Handle greetings, intros, thanks, goodbyes
+  const greeting = detectGreeting(question);
+  if (greeting) {
+    return { answer: greeting, toolCalls: [] };
+  }
 
   // Step 1: Check for order ID
   const orderId = detectOrderId(question);
